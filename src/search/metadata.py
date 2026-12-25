@@ -15,7 +15,9 @@ SEARCH = DATA / "search"
 
 class Metadata:
     def __init__(self):
-        self.keys = config("search")["keys"]
+        search = config("search")
+        self.keys = search["keys"]
+        self.minus = search.get("minus", [])
         self.errors = []
 
     def fetch(self, name, source):
@@ -91,13 +93,22 @@ class Metadata:
         words = terms(paper["title"] + " " + paper["abstract"])
         return [q for q in self.keys if terms(q) <= words]
 
+    def excluded(self, paper):
+        words = terms(paper["title"] + " " + paper["abstract"])
+        return [q for q in self.minus if terms(q) <= words]
+
     def screen(self, raw):
         articles = self.deduplicate(raw)
         path = SEARCH / "exclusions.json"
         exclusions = read(path) if path.exists() else {}
         for paper in articles:
             paper["matches"] = self.validate(paper)
-            paper["reason"] = exclusions.get(paper["id"], "") if paper["matches"] else "Нет совпадения"
+            if self.excluded(paper):
+                paper["reason"] = "Минус-слово"
+            elif paper["matches"]:
+                paper["reason"] = exclusions.get(paper["id"], "")
+            else:
+                paper["reason"] = "Нет совпадения"
         return articles
 
 

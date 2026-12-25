@@ -15,6 +15,17 @@ class UtilsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dict(leaves({"x": []}))
 
+    def test_search_config(self):
+        with TemporaryDirectory() as folder, patch.object(utils, "ROOT", Path(folder)):
+            path = Path(folder) / "public/search.json"
+            utils.write(path, {"keys": ["climate"]})
+            self.assertEqual(utils.config("search"), {"keys": ["climate"], "minus": []})
+            utils.write(path, {"keys": ["climate"], "minus": ["battery"]})
+            self.assertEqual(utils.config("search")["minus"], ["battery"])
+            utils.write(path, {"keys": ["climate"], "other": []})
+            with self.assertRaises(ValueError):
+                utils.config("search")
+
     def test_reference_switch(self):
         with TemporaryDirectory() as folder, patch.object(utils, "ROOT", Path(folder)):
             path = Path(folder) / "public/compile.json"

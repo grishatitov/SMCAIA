@@ -44,10 +44,15 @@ def leaves(tree, path=()):
 
 def config(name):
     tree = read(ROOT / "public" / f"{name}.json")
-    if not isinstance(tree, dict) or (name == "search" and set(tree) != {"keys"}):
+    if name == "search":
+        if not isinstance(tree, dict) or "keys" not in tree or tree.keys() - {"keys", "minus"}:
+            raise ValueError(f"Неверная структура {name}.json")
+        for value in tree.values():
+            if not isinstance(value, list) or any(not isinstance(k, str) or not normalize(k) for k in value):
+                raise ValueError(f"В {name}.json нужны списки")
+        return {"keys": tree["keys"], "minus": tree.get("minus", [])}
+    if not isinstance(tree, dict):
         raise ValueError(f"Неверная структура {name}.json")
-    if name == "search" and any(not isinstance(v, list) for v in tree.values()):
-        raise ValueError(f"В {name}.json нужны списки")
     if name == "compile":
         if not tree or tree.keys() - {"quote", "reference"}:
             raise ValueError("Допустимы quote и reference")
