@@ -6,7 +6,7 @@ from sklearn.preprocessing import normalize as unit_vectors
 
 from compile.reference import Reference
 from search.metadata import SEARCH, records, save_report
-from utils import DATA, config, matches, normalize, read, write
+from utils import DATA, config, matches, read, write
 from utils.counts import Counts
 from utils.cluster import ClusterChart
 from utils.csv import CSV
@@ -38,27 +38,16 @@ class Cluster:
 
     @staticmethod
     def topics(text, rules):
-        public, private, mixed, unknown = (
-            "testsets / access / " + key for key in ("public", "private", "mixed", "unknown")
-        )
-        access = {k: rules[k] for k in (public, private, mixed) if k in rules}
-        hits = matches(text, {k: v for k, v in rules.items() if k not in access and k != unknown})
-        if not access and unknown not in rules:
-            return hits
         # Номера сносок в PDF часто сливаются со словами.
         text = re.sub(r"\b\d+(?=[A-Z][a-z])|(?<=[a-z])\d+\b", " ", text)
-        text = re.sub(r"\b(demo|platform|code|model|tool)\s+is\s+publicly\s+available\s+at\b", r"\1", text, flags=re.I)
-        hits.update(matches(text, access))
-        if public in hits and private in hits:
-            body = " " + normalize(text) + " "
-            for phrase in hits[private]:
-                body = body.replace(" " + normalize(phrase) + " ", " ")
-            hits.pop(public)
-            hits.update(matches(body, {public: rules[public]}))
-        if mixed in rules and (mixed in hits or (public in hits and private in hits)):
-            hits[mixed] = hits.get(mixed, []) + hits.pop(public, []) + hits.pop(private, [])
-        if unknown in rules and not any(key in hits for key in (public, private, mixed)):
-            hits[unknown] = []
+        hits = matches(text, {name: keys for name, keys in rules.items() if keys})
+        # Пустой список — значение по умолчанию для своей группы.
+        for name, keys in rules.items():
+            if keys:
+                continue
+            group = name.rpartition(" / ")[0]
+            if not any(hit.rpartition(" / ")[0] == group for hit in hits):
+                hits[name] = []
         return hits
 
     @staticmethod
