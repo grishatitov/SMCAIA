@@ -1,0 +1,22 @@
+{
+  "object": {
+    "language": ["language models", "language model", "LLM", "LLMs"],
+    "multimodal": ["multimodal", "MLLM", "MLLMs", "vision language"],
+    "agent": ["agent", "agents", "agentic", "tool use"]
+  },
+  "judge": {
+    "human": ["human evaluation", "human preference", "annotators"],
+    "model": ["LLM as a judge", "LLM judge", "model based judge"],
+    "program": ["unit test", "unit tests", "exact match", "verifier"]
+  },
+  "methods": {
+    
+  },
+  "metric": {
+
+  },
+  "testsets": {
+
+  }
+}
+

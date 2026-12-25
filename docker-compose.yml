@@ -1,0 +1,8 @@
+services:
+  searcher:
+    build:
+      context: .
+    env_file: .env
+    volumes:
+      - ./data:/app/searcher/data
+    restart: unless-stopped
