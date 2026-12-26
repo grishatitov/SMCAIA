@@ -34,7 +34,8 @@ def leaves(tree, path=()):
     if isinstance(tree, dict) and tree:
         for name, child in tree.items():
             yield from leaves(child, (*path, name))
-    elif path == ("testsets", "access", "unknown") and tree == []:
+    elif isinstance(tree, list) and not tree and path:
+        # Пустой список — значение по умолчанию для своей группы.
         yield " / ".join(path), []
     elif isinstance(tree, list) and tree and all(isinstance(k, str) and normalize(k) for k in tree):
         yield " / ".join(path), tree

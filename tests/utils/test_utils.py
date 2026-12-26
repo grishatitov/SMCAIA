@@ -12,8 +12,9 @@ class UtilsTests(unittest.TestCase):
         tree = {"География": {"Океан": {"Вода": ["морской лёд", "лед"]}}}
         self.assertEqual(matches("Морской лёд, след.", dict(leaves(tree))),
                          {"География / Океан / Вода": ["морской лёд"]})
+        self.assertEqual(dict(leaves({"x": []})), {"x": []})
         with self.assertRaises(ValueError):
-            dict(leaves({"x": []}))
+            dict(leaves({"x": [""]}))
 
     def test_search_config(self):
         with TemporaryDirectory() as folder, patch.object(utils, "ROOT", Path(folder)):

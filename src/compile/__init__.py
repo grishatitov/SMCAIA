@@ -10,7 +10,7 @@ class Compile:
     def run(self):
         rules = config("compile")
         quote = Quote(rules.get("quote", []))
-        count = 0
+        references, count = [], 0
         for paper in records():
             if paper.get("status") != "included":
                 continue
@@ -22,7 +22,11 @@ class Compile:
             if rules["reference"]:
                 reference = Reference().format(paper)
                 Text.write(DATA / "compile/reference" / (name + ".txt"), reference)
+                references.append(reference)
             count += 1
+        if references:
+            Text.write(DATA / "compile/reference/all.txt",
+                       "\n".join(f"{number}. {reference}" for number, reference in enumerate(references, 1)))
         report = read(SEARCH / "prisma.json")
         for key in ("clusters", "silhouette", "silhouette_scores"):
             report.pop(key, None)
