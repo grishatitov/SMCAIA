@@ -8,7 +8,7 @@ class ClusterTests(unittest.TestCase):
     def test_access(self):
         rules = dict(leaves({"testsets": {
             "access": {"public": ["public dataset"], "private": ["hidden test set"],
-                       "mixed": ["public and private data"], "unknown": []},
+                       "mixed": ["public and private data"], "none": []},
             "type": {"reasoning": ["reasoning"]},
         }}))
         self.assertEqual(Cluster.topics("Public dataset and hidden test set.", rules), {
@@ -16,7 +16,7 @@ class ClusterTests(unittest.TestCase):
             "testsets / access / private": ["hidden test set"],
         })
         self.assertEqual(Cluster.topics("Reasoning", rules),
-                         {"testsets / type / reasoning": ["reasoning"], "testsets / access / unknown": []})
+                         {"testsets / type / reasoning": ["reasoning"], "testsets / access / none": []})
         for label, phrase in (("public", "public dataset"), ("private", "hidden test set"),
                               ("mixed", "public and private data")):
             self.assertEqual(list(Cluster.topics(phrase, rules)), ["testsets / access / " + label])
@@ -31,12 +31,12 @@ class ClusterTests(unittest.TestCase):
         self.assertEqual(Cluster.topics("Gamma", rules), {"nested / leaf": ["gamma"]})
 
     def test_footnotes(self):
-        rules = dict(leaves({"testsets": {"access": {"unknown": [], "public": [
+        rules = dict(leaves({"testsets": {"access": {"none": [], "public": [
             "code and data are available", "dataset is publicly available at", "data and code publicly available"
         ]}}}))
         for text in ("Our demo is publicly available at example.org.",
                      "Our platform is publicly available at example.org."):
-            self.assertEqual(Cluster.topics(text, rules), {"testsets / access / unknown": []})
+            self.assertEqual(Cluster.topics(text, rules), {"testsets / access / none": []})
         for text in ("1Code and data are available.", "Data and code publicly available1.",
                      "The dataset is publicly available at example.org."):
             self.assertEqual(list(Cluster.topics(text, rules)), ["testsets / access / public"])

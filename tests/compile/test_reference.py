@@ -1,9 +1,18 @@
+import os
 import unittest
+from unittest.mock import patch
 
 from compile.reference import Reference
 
 
 class ReferenceTests(unittest.TestCase):
+    def test_numbering(self):
+        with patch.dict(os.environ):
+            os.environ.pop("REFERENCE_FROM", None)
+            self.assertEqual(Reference.format_list(["A", "B"]), "1. A\n2. B")
+            os.environ["REFERENCE_FROM"] = "12"
+            self.assertEqual(Reference.format_list(["A", "B"]), "12. A\n13. B")
+
     def test_reference(self):
         row = dict(title="Статья", people=[dict(family="Иванов", given="Иван Петрович")],
                    year=2025, volume=8, issue=2, pages="31-39", journal="Журнал", doi="10.1/test")

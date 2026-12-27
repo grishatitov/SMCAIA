@@ -17,8 +17,6 @@ from .hierarchy import Hierarchy
 
 
 class Cluster:
-    columns = ["id", "source", "cluster", "title", "keywords", "reference", "pdf", "vector"]
-
     @staticmethod
     def vectors(documents):
         if not documents:
@@ -58,7 +56,7 @@ class Cluster:
             if any(not p or p in {".", ".."} or set(p) & set('/\\:*?"<>|') for p in parts):
                 raise ValueError(f"Недопустимый путь группы {topic}")
             path = DATA.joinpath("cluster", *parts[:-1], parts[-1] + ".csv")
-            CSV.write(path, Cluster.columns, rows)
+            CSV.write(path, CSV.columns, rows)
             paths.append(path)
         Counts.export(paths)
         ClusterChart.export(paths)
@@ -79,16 +77,18 @@ class Cluster:
         hierarchy = Hierarchy(vectors, min_clusters=int(os.getenv("MIN_CLUSTERS", "2")),
                               max_clusters=int(os.getenv("MAX_CLUSTERS", "20")),
                               min_size=int(os.getenv("MIN_CLUSTER_SIZE", "3")))
-        labels = hierarchy.labels
         tables = {name: [] for name in rules}
-        for (paper, pdf, topics), label, vector in zip(articles, labels, vectors):
-            reference = Reference().format(paper)
-            coordinates = " ".join(map(str, vector))
+        start = Reference.start()
+        for i, (paper, pdf, topics) in enumerate(articles):
+            label = hierarchy.labels[i]
+            number = label + 1 if label is not None else None
+            citation = Reference().format(paper)
+            coordinates = " ".join(map(str, vectors[i]))
             for topic, hits in topics.items():
-                tables[topic].append([paper["id"], paper["source"], int(label) + 1,
-                                      paper["title"], ", ".join(hits), reference, pdf, coordinates])
+                tables[topic].append([paper["id"], paper["source"], number,
+                                      paper["title"], ", ".join(hits), start + i, citation, pdf, coordinates])
         self.export(tables)
         titles = [paper["title"] for paper, _, _ in articles]
-        write(DATA / "cluster/dendrogram.svg", Dendrogram.svg(titles, hierarchy))
-        save_report(dict(read(SEARCH / "prisma.json"), clusters=len(set(labels)),
+        write(DATA / "cluster/dendrogram.svg", Dendrogram.svg(titles, hierarchy, start))
+        save_report(dict(read(SEARCH / "prisma.json"), clusters=hierarchy.count,
                          silhouette=hierarchy.score, silhouette_scores=hierarchy.scores))

@@ -11,7 +11,8 @@ class Hierarchy:
             raise ValueError("Нужно 2 ≤ MIN_CLUSTERS ≤ MAX_CLUSTERS и MIN_CLUSTER_SIZE ≥ 1")
         n = len(vectors)
         self.tree = []
-        self.labels = [0] * n
+        self.labels = [None] * n
+        self.count = 0
         self.scores = {}
         self.score = None
         if n < 2:
@@ -33,4 +34,5 @@ class Hierarchy:
             self.scores[k] = score
             if self.score is None or score > self.score:
                 self.score = score
+                self.count = k
                 self.labels = labels.tolist()

@@ -16,7 +16,7 @@ class ClusterChart:
             groups = defaultdict(list)
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 for row in csv.DictReader(stream, delimiter=";"):
-                    groups[int(row["cluster"])].append(row)
+                    groups[int(row["cluster"] or 0)].append(row)
             Text.write(path.with_suffix(".svg"), cls.svg(path.stem, groups))
 
     @staticmethod
@@ -39,13 +39,13 @@ class ClusterChart:
                          f'font-weight="{weight}" fill="{color}">{escape(str(label))}</text>')
 
         text(32, 42, title, 26, bold=True)
-        text(32, 72, f"Статей в группе: {count}     •     Кластеров: {len(groups)}", 16)
-        text(32, 102, "Косинусное сходство Doc2Vec внутри кластера. Номер столбца соответствует номеру статьи.")
+        text(32, 72, f"Статей в группе: {count}     •     Кластеров: {len(groups.keys() - {0})}", 16)
+        text(32, 102, "Косинусное сходство Doc2Vec. Слева — номер столбца, в скобках — номер в списке литературы.")
         text(32, 126, "Чем темнее ячейка, тем выше сходство. Оранжевый — ниже нуля. Прочерк — та же статья.")
         y = 156
         for number, rows in sorted(groups.items()):
             rows = sorted(rows, key=lambda row: row["title"].casefold())
-            text(32, y + 22, f"Кластер {number}", 19, bold=True)
+            text(32, y + 22, f"Кластер {number}" if number else "Без кластера", 19, bold=True)
             text(182, y + 22, f"Статей: {len(rows)}", color="#49677d")
             scores = None
             if len(rows) == 1:
@@ -59,7 +59,10 @@ class ClusterChart:
                 text(590, y + 22, "Нет векторов в CSV. Повторите этап cluster.")
             y += 36
             for i, row in enumerate(rows):
-                title_lines = wrap(row["title"], width=63) or [row["id"]]
+                article = row["title"] or row["id"]
+                if row.get("reference", "").isdigit():
+                    article += f" [{row['reference']}]"
+                title_lines = wrap(article, width=63)
                 height = max(40, 18 * len(title_lines) + 14)
                 middle = y + height // 2 + 5
                 lines.append(f'<rect x="32" y="{y}" width="554" height="{height-2}" fill="#f1f5f8"/>')

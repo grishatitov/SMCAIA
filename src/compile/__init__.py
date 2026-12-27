@@ -25,8 +25,7 @@ class Compile:
                 references.append(reference)
             count += 1
         if references:
-            Text.write(DATA / "compile/reference/all.txt",
-                       "\n".join(f"{number}. {reference}" for number, reference in enumerate(references, 1)))
+            Text.write(DATA / "compile/reference/all.txt", Reference.format_list(references))
         report = read(SEARCH / "prisma.json")
         for key in ("clusters", "silhouette", "silhouette_scores"):
             report.pop(key, None)

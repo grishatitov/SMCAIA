@@ -7,6 +7,7 @@ class HierarchyTests(unittest.TestCase):
     def test_two_close_pairs(self):
         tree = Hierarchy([[1, 0], [1, 0.01], [0, 1], [0.01, 1]], min_size=1)
         self.assertEqual(tree.labels, [0, 0, 1, 1])
+        self.assertEqual(tree.count, 2)
         self.assertEqual(len(tree.tree), 3)
         self.assertEqual(set(tree.scores), {2, 3})
         self.assertEqual(tree.score, tree.scores[2])
@@ -15,7 +16,8 @@ class HierarchyTests(unittest.TestCase):
     def test_small_corpus(self):
         for n in range(3):
             tree = Hierarchy([[1, 0], [0, 1]][:n], 20)
-            self.assertEqual(tree.labels, [0] * n)
+            self.assertEqual(tree.labels, [None] * n)
+            self.assertEqual(tree.count, 0)
             self.assertIsNone(tree.score)
 
     def test_one_possible_cut(self):
@@ -37,7 +39,10 @@ class HierarchyTests(unittest.TestCase):
         tree = Hierarchy(vectors)
         self.assertEqual(set(tree.scores), {2})
         self.assertEqual(sorted(tree.labels.count(i) for i in set(tree.labels)), [4, 5])
-        self.assertIsNone(Hierarchy(vectors, min_clusters=3).score)
+        rejected = Hierarchy(vectors, min_clusters=3)
+        self.assertIsNone(rejected.score)
+        self.assertEqual(rejected.count, 0)
+        self.assertEqual(rejected.labels, [None] * len(vectors))
 
     def test_ward_height(self):
         tree = Hierarchy([[1, 0], [0, 1]])

@@ -1,3 +1,4 @@
+import csv
 import unittest
 from datetime import date
 from contextlib import ExitStack
@@ -31,6 +32,7 @@ class PipelineTests(unittest.TestCase):
             write(root / "public/compile.json", {"quote": ["temperature"]})
             write(root / "public/cluster.json", {"weather": {"summer": ["july"]}})
 
+            stack.enter_context(patch.dict("os.environ", REFERENCE_FROM="12"))
             stack.enter_context(patch("utils.ROOT", root))
             for module in ("search.metadata", "compile", "cluster"):
                 stack.enter_context(patch(module + ".DATA", data))
@@ -48,16 +50,24 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(report["excluded"], 1)
             self.assertEqual(report["unavailable"], 1)
             self.assertEqual(report["included"], 1)
-            self.assertEqual(report["clusters"], 1)
+            self.assertEqual(report["clusters"], 0)
             self.assertIsNone(report["silhouette"])
-            self.assertTrue((data / "cluster/dendrogram.svg").is_file())
+            self.assertIn("Climate [12]", (data / "cluster/dendrogram.svg").read_text(encoding="utf-8"))
             quote, = (data / "compile/quote/local").glob("*.txt")
             self.assertIn("temperature", quote.read_text(encoding="utf-8"))
             self.assertTrue((data / "compile/reference/local" / quote.name).is_file())
             self.assertTrue((data / "search/metadata/local" / (quote.stem + ".json")).is_file())
-            self.assertTrue((data / "cluster/weather/summer.csv").is_file())
+            with (data / "cluster/weather/summer.csv").open(encoding="utf-8-sig") as stream:
+                row, = csv.DictReader(stream, delimiter=";")
+            self.assertEqual(row["reference"], "12")
+            self.assertEqual(row["cluster"], "")
+            listing = (data / "compile/reference/all.txt").read_text(encoding="utf-8")
+            self.assertEqual(listing.strip(), "12. " + row["citation"])
             self.assertTrue((data / "cluster/weather/counts.svg").is_file())
-            self.assertTrue((data / "cluster/weather/summer.svg").is_file())
+            chart = (data / "cluster/weather/summer.svg").read_text(encoding="utf-8")
+            self.assertIn("Climate [12]", chart)
+            self.assertIn("Без кластера", chart)
+            self.assertIn("Кластеров: 0", chart)
             for name in ("index", "coverage.json", "search/raw.json", "search/metadata.json",
                          "search/fulltext.json", "compile/articles.json", "cluster/clusters.json"):
                 self.assertFalse((data / name).exists(), name)

@@ -1,7 +1,16 @@
+import os
 import re
 
 
 class Reference:
+    @staticmethod
+    def start():
+        return int(os.getenv("REFERENCE_FROM", "1"))
+
+    @classmethod
+    def format_list(cls, references):
+        return "\n".join(f"{number}. {text}" for number, text in enumerate(references, cls.start()))
+
     @staticmethod
     def author(person):
         if person.get("name"):

@@ -9,31 +9,32 @@ class Dendrogram:
     colors = ("#126c83", "#aa501c", "#6553ac", "#28744f", "#ac3960", "#486396")
 
     @classmethod
-    def svg(cls, titles, hierarchy):
+    def svg(cls, titles, hierarchy, reference_from=1):
         labels = hierarchy.labels
         tree = hierarchy.tree
         n = len(titles)
         order = leaves_list(tree) if len(tree) else range(n)
         maximum = max(0.1, ceil(tree[-1, 2] * 10) / 10) if len(tree) else 1
-        score = "нет оценки" if hierarchy.score is None else f"{hierarchy.score:.4f}"
+        result = ("Нет допустимого разбиения" if hierarchy.score is None else
+                  f"Кластеров: {hierarchy.count} · Силуэт: {hierarchy.score:.4f}")
         lines = [
             '<text x="32" y="41" font-size="25" font-weight="bold">Сходство научных статей</text>',
-            f'<text x="32" y="72">PV-DM · Ward · Статей: {n} · '
-            f'Кластеров: {len(set(labels))} · Силуэт: {score}</text>',
+            f'<text x="32" y="72">PV-DM · Ward · Статей: {n} · {result}</text>',
             '<text x="32" y="104">Высота объединения по методу Уорда</text>',
             '<text x="558" y="104">Кластер</text><text x="648" y="104">Название статьи</text>',
         ]
         y = 148
         nodes = {}
         for i in order:
-            title = wrap(titles[i], width=82) or ["Без названия"]
+            title = wrap(f"{titles[i] or 'Без названия'} [{reference_from + i}]", width=82)
             height = 20 * len(title) + 18
             center = y + height / 2
             label = labels[i]
-            color = cls.colors[label % len(cls.colors)]
             nodes[i] = (532, center, label)
-            lines.append(f'<rect x="562" y="{center-13}" width="46" height="26" rx="5" fill="{color}"/>')
-            lines.append(f'<text x="585" y="{center+5}" text-anchor="middle" fill="white">{label+1}</text>')
+            if label is not None:
+                color = cls.colors[label % len(cls.colors)]
+                lines.append(f'<rect x="562" y="{center-13}" width="46" height="26" rx="5" fill="{color}"/>')
+                lines.append(f'<text x="585" y="{center+5}" text-anchor="middle" fill="white">{label+1}</text>')
             for j, part in enumerate(title):
                 lines.append(f'<text x="648" y="{y+24+20*j}">{escape(part)}</text>')
             y += height
