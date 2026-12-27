@@ -1,7 +1,9 @@
 import os
-from concurrent.futures import ThreadPoolExecutor
+import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from hashlib import sha256
 from xml.etree.ElementTree import ParseError
 
@@ -11,6 +13,31 @@ from source import sources
 from utils import DATA, config, normalize, read, terms, write
 
 SEARCH = DATA / "search"
+NETWORK_ERRORS = (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError)
+
+
+def retry_after(response):
+    value = response.headers.get("Retry-After", "").strip()
+    if value.isdecimal():
+        return int(value)
+    try:
+        return (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def retry(request, *args):
+    """До пяти попыток, включая первый запрос."""
+    for delay in (1, 2, 4, 8):
+        try:
+            return request(*args)
+        except requests.RequestException as error:
+            if error.response is not None and error.response.status_code == 429:
+                delay = max(delay, retry_after(error.response))
+            elif not isinstance(error, NETWORK_ERRORS):
+                raise
+        time.sleep(delay)
+    return request(*args)
 
 
 class Metadata:
@@ -23,7 +50,7 @@ class Metadata:
     def fetch(self, name, source):
         for query in self.keys:
             try:
-                for article in source.results(query):
+                for article in retry(source.results, query):
                     yield query, article
             except (requests.RequestException, ParseError, KeyError, ValueError, TypeError, IndexError) as error:
                 status = getattr(getattr(error, "response", None), "status_code", None)

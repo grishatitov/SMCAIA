@@ -11,7 +11,7 @@ import requests
 from source.pmc import PMC
 from utils import normalize, read, terms, write
 from utils.pdf import PDF
-from .metadata import SEARCH, records, record_path, save_report
+from .metadata import SEARCH, records, record_path, retry, save_report
 
 
 class Fulltext:
@@ -47,12 +47,12 @@ class Fulltext:
                 if not url:
                     if not paper["doi"]:
                         break
-                    url = PMC.open_pdf(paper["doi"])
+                    url = retry(PMC.open_pdf, paper["doi"])
                     if not url:
                         break
                 if url.startswith("https://arxiv.org/pdf/"):
                     url = re.sub(r"v\d+$", "", url)
-                content = self.download(url)
+                content = retry(self.download, url)
                 body = PDF.text(content)
                 if body:
                     path.write_bytes(content)
